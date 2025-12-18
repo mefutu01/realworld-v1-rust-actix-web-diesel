@@ -1,34 +1,34 @@
-# Complete Tutorial: Building a RealWorld Blog Application with Rust, Actix-web, and Diesel
+# Полное руководство: Создание блог-приложения RealWorld с использованием Rust, Actix-web и Diesel
 
-## Introduction
+## Введение
 
-Welcome to this comprehensive tutorial on building a RealWorld blog application using Rust, Actix-web, and Diesel. As the author of this tutorial, I'll guide you through every aspect of this sophisticated web application that implements the RealWorld API specification. This application provides functionality for user registration, authentication, article creation, comments, favorites, and following other users.
+Добро пожаловать в это исчерпывающее руководство по созданию блог-приложения RealWorld с использованием Rust, Actix-web и Diesel. Как автор этого руководства, я проведу вас через каждый аспект этого сложного веб-приложения, которое реализует спецификацию RealWorld API. Приложение предоставляет функциональность для регистрации пользователей, аутентификации, создания статей, комментариев, избранного и подписки на других пользователей.
 
-<screenshot>The complete project structure showing all Rust files, configuration files, Docker setup, and migration scripts</screenshot>
+<screenshot>Полная структура проекта, показывающая все файлы Rust, конфигурационные файлы, настройку Docker и скрипты миграции</screenshot>
 
-## Project Architecture Overview
+## Обзор архитектуры проекта
 
-The application follows a clean architecture pattern with distinct layers designed for maintainability and scalability:
+Приложение следует принципам чистой архитектуры с отдельными уровнями, предназначенными для поддержки и масштабируемости:
 
-1. **Main Entry Point** (`src/main.rs`): Initializes the application and sets up the HTTP server
-2. **Application Layer** (`src/app/`): Contains the core application logic
-   - **Drivers** (`src/app/drivers/`): Handles HTTP concerns like routing and middleware
-   - **Features** (`src/app/features/`): Business logic organized by domain features
-3. **Utilities** (`src/utils/`): Common utilities like database connections, token handling, etc.
-4. **Core Modules** (`src/constants.rs`, `src/error.rs`, `src/schema.rs`): Configuration, error handling, and database schema
+1. **Главная точка входа** (`src/main.rs`): Инициализирует приложение и настраивает HTTP-сервер
+2. **Уровень приложения** (`src/app/`): Содержит основную логику приложения
+   - **Драйверы** (`src/app/drivers/`): Обрабатывает вопросы HTTP, такие как маршрутизация и промежуточное ПО
+   - **Функции** (`src/app/features/`): Бизнес-логика, организованная по доменным функциям
+3. **Утилиты** (`src/utils/`): Общие утилиты, такие как подключения к базе данных, обработка токенов и т.д.
+4. **Основные модули** (`src/constants.rs`, `src/error.rs`, `src/schema.rs`): Конфигурация, обработка ошибок и схема базы данных
 
-<screenshot>Architecture diagram showing the relationship between layers and modules</screenshot>
+<screenshot>Диаграмма архитектуры, показывающая отношения между уровнями и модулями</screenshot>
 
-## Dependencies Analysis
+## Анализ зависимостей
 
-Let's examine the key dependencies defined in `Cargo.toml`:
+Давайте рассмотрим ключевые зависимости, определенные в `Cargo.toml`:
 
 ```toml
 [dependencies]
-# Actix Web is a powerful, pragmatic, and extremely fast web framework for Rust
+# Actix Web - мощный, практичный и чрезвычайно быстрый веб-фреймворк для Rust
 actix-web = { version = "4.3" }
 
-# A safe, extensible ORM and Query Builder for PostgreSQL, SQLite, and MySQL
+# Безопасный, расширяемый ORM и конструктор запросов для PostgreSQL, SQLite и MySQL
 diesel = { version = "2.1.0", features = [
   "r2d2",
   "postgres",
@@ -37,64 +37,64 @@ diesel = { version = "2.1.0", features = [
   "serde_json",
 ] }
 
-# Create and decode JWTs in a strongly typed way.
+# Создание и декодирование JWT в строго типизированном виде.
 jsonwebtoken = { version = "8.3" }
 
-# A generic serialization/deserialization framework
+# Общая платформа сериализации/десериализации
 serde = { version = "1.0", features = ["derive"] }
 
-# A JSON serialization file format
+# Формат файла JSON сериализации
 serde_json = { version = "1.0" }
 
-# A `dotenv` implementation for Rust
+# Реализация `dotenv` для Rust
 dotenv = { version = "0.15" }
 
-# Date and time library for Rust
+# Библиотека даты и времени для Rust
 chrono = { version = "0.4", features = ["serde"] }
 
-# Easily hash and verify passwords using bcrypt
+# Простое хэширование и проверка паролей с помощью bcrypt
 bcrypt = { version = "0.14.0" }
 
-# A lightweight logging facade for Rust
+# Легкий фасад логирования для Rust
 log = { version = "0.4.17" }
 
-# A logging implementation for `log` which is configured via an environment variable.
+# Реализация логирования для `log`, которая настраивается через переменную окружения.
 env_logger = { version = "0.10.0" }
 
-# Flexible concrete Error type built on std::error::Error
+# Гибкий конкретный тип ошибки, построенный на std::error::Error
 anyhow = { version = "1.0" }
 
 # derive(Error)
 thiserror = { version = "1.0" }
 
-# An implementation of futures and streams featuring zero allocations, composability, and iteration.
+# Реализация futures и streams с нулевыми выделениями памяти, композицией и итерацией.
 futures = { version = "0.3" }
 
-# Cross-Origin Resource Sharing (CORS) controls for Actix Web
+# Управление совместным использованием ресурсов между источниками (CORS) для Actix Web
 actix-cors = { version = "0.6.4" }
 
-# Convert strings into any case
+# Преобразование строк в любой регистр
 convert_case = { version = "0.6.0" }
 
-# A library to generate and parse UUIDs.
+# Библиотека для генерации и разбора UUID.
 [dependencies.uuid]
 version = "1.3.3"
 features = ["serde", "v4"]
 ```
 
-Each dependency serves a specific purpose:
-- `actix-web` handles HTTP server functionality and routing
-- `diesel` provides database operations with compile-time checks
-- `jsonwebtoken` manages JWT authentication
-- `serde` handles serialization/deserialization
-- `bcrypt` secures password storage
-- `uuid` generates unique identifiers
-- `log` and `env_logger` provide application logging
-- `anyhow` and `thiserror` handle error management
+Каждая зависимость служит определенной цели:
+- `actix-web` обрабатывает функциональность HTTP-сервера и маршрутизацию
+- `diesel` обеспечивает операции с базой данных с проверками во время компиляции
+- `jsonwebtoken` управляет аутентификацией JWT
+- `serde` обрабатывает сериализацию/десериализацию
+- `bcrypt` защищает хранение паролей
+- `uuid` генерирует уникальные идентификаторы
+- `log` и `env_logger` обеспечивают ведение журнала приложения
+- `anyhow` и `thiserror` обрабатывают управление ошибками
 
-## Main Application Entry Point
+## Главная точка входа приложения
 
-The `src/main.rs` file initializes the application:
+Файл `src/main.rs` инициализирует приложение:
 
 ```rust
 #[macro_use]
@@ -137,17 +137,17 @@ async fn main() -> std::io::Result<()> {
 }
 ```
 
-This file sets up:
-- Database connection pool
-- Application state with dependency injection container
-- CORS middleware for cross-origin requests
-- Authentication middleware
-- API routes configuration
-- HTTP server binding to the port specified in constants
+Этот файл настраивает:
+- Пул соединений с базой данных
+- Состояние приложения с контейнером внедрения зависимостей
+- Промежуточное ПО CORS для кросс-доменных запросов
+- Промежуточное ПО аутентификации
+- Конфигурацию маршрутов API
+- Привязку HTTP-сервера к порту, указанному в константах
 
-## Constants and Configuration
+## Константы и конфигурация
 
-The `src/constants.rs` file defines important application settings:
+Файл `src/constants.rs` определяет важные настройки приложения:
 
 ```rust
 pub const BIND: &str = "0.0.0.0:8080";
@@ -160,11 +160,11 @@ pub mod env_key {
 pub const AUTHORIZATION: &str = "authorization";
 ```
 
-These constants ensure consistent configuration across the application.
+Эти константы обеспечивают согласованную конфигурацию во всем приложении.
 
-## Error Handling System
+## Система обработки ошибок
 
-The `src/error.rs` file implements a comprehensive error handling system using `thiserror`:
+Файл `src/error.rs` реализует комплексную систему обработки ошибок с использованием `thiserror`:
 
 ```rust
 use actix_web::{HttpResponse, ResponseError};
@@ -184,11 +184,11 @@ pub enum AppError {
 impl fmt::Display for AppError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
-            AppError::InternalServerError(ref err) => write!(f, "Internal Server Error: {}", err),
-            AppError::Unauthorized(ref err) => write!(f, "Unauthorized: {}", err),
-            AppError::BadRequest(ref err) => write!(f, "Bad Request: {}", err),
-            AppError::NotFound(ref err) => write!(f, "Not Found: {}", err),
-            AppError::Conflict(ref err) => write!(f, "Conflict: {}", err),
+            AppError::InternalServerError(ref err) => write!(f, "Внутренняя ошибка сервера: {}", err),
+            AppError::Unauthorized(ref err) => write!(f, "Неавторизованный доступ: {}", err),
+            AppError::BadRequest(ref err) => write!(f, "Неверный запрос: {}", err),
+            AppError::NotFound(ref err) => write!(f, "Не найдено: {}", err),
+            AppError::Conflict(ref err) => write!(f, "Конфликт: {}", err),
         }
     }
 }
@@ -223,11 +223,11 @@ impl ResponseError for AppError {
 }
 ```
 
-This implementation ensures consistent error responses throughout the application.
+Эта реализация обеспечивает согласованные ответы об ошибках во всем приложении.
 
-## Database Schema and Migrations
+## Схема базы данных и миграции
 
-The `src/schema.rs` file defines the database schema using Diesel's macro system:
+Файл `src/schema.rs` определяет схему базы данных с использованием макросов Diesel:
 
 ```rust
 table! {
@@ -317,11 +317,11 @@ allow_tables_to_appear_in_same_query!(
 );
 ```
 
-This schema defines the relationships between all entities in the application.
+Эта схема определяет отношения между всеми сущностями в приложении.
 
-## Database Connection Management
+## Управление соединением с базой данных
 
-The `src/utils/db.rs` file manages database connections:
+Файл `src/utils/db.rs` управляет соединениями с базой данных:
 
 ```rust
 use crate::constants::env_key;
@@ -344,26 +344,26 @@ pub fn establish_connection() -> DbPool {
 }
 ```
 
-This file creates a connection pool for efficient database access.
+Этот файл создает пул соединений для эффективного доступа к базе данных.
 
-## Feature Organization
+## Организация функций
 
-The application organizes business logic by feature in `src/app/features/`. Each feature contains:
+Приложение организует бизнес-логику по функциям в `src/app/features/`. Каждая функция содержит:
 
-- `controllers.rs`: Handles HTTP requests and responses
-- `entities.rs`: Defines data structures and business objects
-- `repositories.rs`: Manages database operations
-- `usecases.rs`: Implements business logic
-- `presenters.rs`: Formats data for API responses
-- `requests.rs`: Defines request validation structures
+- `controllers.rs`: Обрабатывает HTTP-запросы и ответы
+- `entities.rs`: Определяет структуры данных и бизнес-объекты
+- `repositories.rs`: Управляет операциями с базой данных
+- `usecases.rs`: Реализует бизнес-логику
+- `presenters.rs`: Форматирует данные для ответов API
+- `requests.rs`: Определяет структуры проверки запросов
 
-Let's look at the user feature as an example:
+Давайте рассмотрим в качестве примера функцию пользователя:
 
-### User Feature Structure
+### Структура функции пользователя
 
-The user feature handles authentication and user management:
+Функция пользователя обрабатывает аутентификацию и управление пользователями:
 
-**Controllers** (`src/app/features/user/controllers.rs`):
+**Контроллеры** (`src/app/features/user/controllers.rs`):
 ```rust
 use super::entities::UpdateUser;
 use super::requests;
@@ -411,9 +411,9 @@ pub async fn update(
 }
 ```
 
-## Authentication System
+## Система аутентификации
 
-The authentication middleware in `src/app/drivers/middlewares/auth.rs` implements JWT-based authentication:
+Промежуточное ПО аутентификации в `src/app/drivers/middlewares/auth.rs` реализует аутентификацию на основе JWT:
 
 ```rust
 pub struct Authentication;
@@ -435,55 +435,55 @@ where
     }
 }
 
-// Implementation continues...
+// Дальнейшая реализация...
 ```
 
-The middleware skips authentication for certain routes like health checks, user registration, and login endpoints.
+Промежуточное ПО пропускает аутентификацию для определенных маршрутов, таких как проверки работоспособности, регистрация пользователей и вход в систему.
 
-## Dependency Injection Container
+## Контейнер внедрения зависимостей
 
-The `src/utils/di.rs` file implements a dependency injection container:
+Файл `src/utils/di.rs` реализует контейнер внедрения зависимостей:
 
 ```rust
 #[derive(Clone)]
 pub struct DiContainer {
     /**
-     * User
+     * Пользователь
      */
     pub user_repository: UserRepositoryImpl,
     pub user_usecase: UserUsecase,
     pub user_presenter: UserPresenterImpl,
 
     /**
-     * Profile
+     * Профиль
      */
     pub profile_repository: ProfileRepositoryImpl,
     pub profile_presenter: ProfilePresenterImpl,
     pub profile_usecase: ProfileUsecase,
 
     /**
-     * Favorite
+     * Избранное
      */
     pub favorite_repository: FavoriteRepositoryImpl,
     pub favorite_presenter: FavoritePresenterImpl,
     pub favorite_usecase: FavoriteUsecase,
 
     /**
-     * Article
+     * Статья
      */
     pub article_repository: ArticleRepositoryImpl,
     pub article_presenter: ArticlePresenterImpl,
     pub article_usecase: ArticleUsecase,
 
     /**
-     * Tag
+     * Тег
      */
     pub tag_repository: TagRepositoryImpl,
     pub tag_presenter: TagPresenterImpl,
     pub tag_usecase: TagUsecase,
 
     /**
-     * Comment
+     * Комментарий
      */
     pub comment_repository: CommentRepositoryImpl,
     pub comment_presenter: CommentPresenterImpl,
@@ -492,7 +492,7 @@ pub struct DiContainer {
 
 impl DiContainer {
     pub fn new(pool: &DbPool) -> Self {
-        // Repository initialization
+        // Инициализация репозитория
         let user_repository = UserRepositoryImpl::new(pool.clone());
         let profile_repository = ProfileRepositoryImpl::new(pool.clone());
         let favorite_repository = FavoriteRepositoryImpl::new(pool.clone());
@@ -500,7 +500,7 @@ impl DiContainer {
         let tag_repository = TagRepositoryImpl::new(pool.clone());
         let comment_repository = CommentRepositoryImpl::new(pool.clone());
 
-        // Presenter initialization
+        // Инициализация презентеров
         let user_presenter = UserPresenterImpl::new();
         let profile_presenter = ProfilePresenterImpl::new();
         let favorite_presenter = FavoritePresenterImpl::new();
@@ -508,7 +508,7 @@ impl DiContainer {
         let tag_presenter = TagPresenterImpl::new();
         let comment_presenter = CommentPresenterImpl::new();
 
-        // Usecase initialization with dependencies
+        // Инициализация юзкейсов с зависимостями
         let user_usecase = UserUsecase::new(
             Arc::new(user_repository.clone()),
             Arc::new(user_presenter.clone()),
@@ -571,11 +571,11 @@ impl DiContainer {
 }
 ```
 
-This container ensures proper instantiation and dependency management across the application.
+Этот контейнер обеспечивает правильную инициализацию и управление зависимостями во всем приложении.
 
-## API Routes Configuration
+## Конфигурация маршрутов API
 
-The `src/app/drivers/routes.rs` file defines all API endpoints:
+Файл `src/app/drivers/routes.rs` определяет все конечные точки API:
 
 ```rust
 pub fn api(cfg: &mut web::ServiceConfig) {
@@ -656,11 +656,11 @@ pub fn api(cfg: &mut web::ServiceConfig) {
 }
 ```
 
-This file maps HTTP methods and paths to controller functions.
+Этот файл сопоставляет HTTP-методы и пути с функциями контроллера.
 
-## Docker and Deployment Setup
+## Настройка Docker и развертывания
 
-The `Dockerfile` configures the build environment:
+Файл `Dockerfile` настраивает среду сборки:
 
 ```dockerfile
 FROM rust:1.74-slim
@@ -669,21 +669,21 @@ WORKDIR /app
 
 COPY . .
 
-# Upgrade the system and install dependencies for PostgreSQL
+# Обновление системы и установка зависимостей для PostgreSQL
 RUN apt-get update && \
   apt-get upgrade -y -o DPkg::Options::="--force-confold" && \
   apt-get install -y -o DPkg::Options::="--force-confold" \
   curl unzip build-essential pkg-config libssl-dev \
   postgresql-client libpq-dev
 
-# Install cargo-watch
+# Установка cargo-watch
 RUN cargo install cargo-watch
 
-# Install diesel_cli for PostgreSQL
+# Установка diesel_cli для PostgreSQL
 RUN cargo install diesel_cli --no-default-features --features "postgres"
 ```
 
-The `compose.yaml` file orchestrates the application and database:
+Файл `compose.yaml` управляет приложением и базой данных:
 
 ```yaml
 services:
@@ -713,63 +713,63 @@ services:
       POSTGRES_PASSWORD: postgres
 ```
 
-## Running the Application
+## Запуск приложения
 
-To run this application, you'll need Docker and docker-compose installed. Simply run:
+Для запуска этого приложения вам понадобится установленный Docker и docker-compose. Просто выполните:
 
 ```bash
 docker-compose up
 ```
 
-The application will be accessible at http://localhost:8080.
+Приложение будет доступно по адресу http://localhost:8080.
 
-For development, the setup uses `cargo watch` to automatically rebuild and restart the application when changes are detected.
+Для разработки настройка использует `cargo watch` для автоматической пересборки и перезапуска приложения при обнаружении изменений.
 
-## Testing and Endpoints
+## Тестирование и конечные точки
 
-The application includes extensive API testing capabilities with Postman collection in `e2e/Conduit.postman_collection.json` and OpenAPI specification in `e2e/openapi.yml`.
+Приложение включает в себя обширные возможности тестирования API с коллекцией Postman в `e2e/Conduit.postman_collection.json` и спецификацией OpenAPI в `e2e/openapi.yml`.
 
-Key API endpoints include:
-- User registration and login
-- Article creation, listing, and modification
-- Comment functionality
-- Following users
-- Favoriting articles
-- Profile management
+Ключевые конечные точки API включают:
+- Регистрация и вход пользователя
+- Создание, список и изменение статей
+- Функциональность комментариев
+- Подписка на пользователей
+- Добавление статей в избранное
+- Управление профилем
 
-<screenshot>Postman collection showing all available API endpoints</screenshot>
+<screenshot>Коллекция Postman, показывающая все доступные конечные точки API</screenshot>
 
-## Migration Scripts
+## Скрипты миграции
 
-The application uses Diesel migrations stored in the `migrations/` directory:
-- `00000000000000_diesel_initial_setup/`: Initial Diesel setup
-- `2021-10-21-064114_create_users/`: Creates users table
-- `2021-10-24-020751_create_follows/`: Creates follows table
-- `2021-10-24-230744_create_articles/`: Creates articles table
-- `2021-10-25-170453_create_tags/`: Creates tags table
-- `2021-10-29-195721_create_comments/`: Creates comments table
-- `2021-10-29-224838_create_favorites/`: Creates favorites table
+Приложение использует миграции Diesel, хранящиеся в каталоге `migrations/`:
+- `00000000000000_diesel_initial_setup/`: Начальная настройка Diesel
+- `2021-10-21-064114_create_users/`: Создает таблицу пользователей
+- `2021-10-24-020751_create_follows/`: Создает таблицу подписок
+- `2021-10-24-230744_create_articles/`: Создает таблицу статей
+- `2021-10-25-170453_create_tags/`: Создает таблицу тегов
+- `2021-10-29-195721_create_comments/`: Создает таблицу комментариев
+- `2021-10-29-224838_create_favorites/`: Создает таблицу избранного
 
-## Utility Functions
+## Вспомогательные функции
 
-The `src/utils/` directory contains various helper modules:
-- `api.rs`: API response formatting
-- `converter.rs`: Data conversion utilities
-- `date.rs`: Date and time utilities
-- `hasher.rs`: Password hashing functions
-- `token.rs`: JWT token creation and verification
-- `uuid.rs`: UUID generation utilities
+Каталог `src/utils/` содержит различные вспомогательные модули:
+- `api.rs`: Форматирование ответов API
+- `converter.rs`: Утилиты преобразования данных
+- `date.rs`: Утилиты даты и времени
+- `hasher.rs`: Функции хеширования паролей
+- `token.rs`: Создание и проверка токенов JWT
+- `uuid.rs`: Утилиты генерации UUID
 
-## Conclusion
+## Заключение
 
-This RealWorld blog application demonstrates how to build a robust web API using Rust's safety features and performance while maintaining clean architecture principles. The modular design makes it easy to extend and maintain, with clear separation of concerns between HTTP handling, business logic, and data access.
+Это приложение блога RealWorld демонстрирует, как создать надежный веб-API, используя функции безопасности и производительность Rust, при этом сохраняя принципы чистой архитектуры. Модульный дизайн облегчает расширение и обслуживание, с четким разделением ответственности между обработкой HTTP, бизнес-логикой и доступом к данным.
 
-The application leverages modern Rust tools and patterns, including:
-- Async programming with Actix-web
-- Type-safe database operations with Diesel
-- Clean architecture with dependency injection
-- Comprehensive error handling
-- JWT-based authentication
-- Docker-based deployment
+Приложение использует современные инструменты и шаблоны Rust, включая:
+- Асинхронное программирование с Actix-web
+- Типобезопасные операции с базой данных с Diesel
+- Чистую архитектуру с внедрением зависимостей
+- Комплексную обработку ошибок
+- Аутентификацию на основе JWT
+- Развертывание на основе Docker
 
-For developers looking to build production-ready Rust web applications, this project serves as an excellent reference for best practices and architectural patterns.
+Для разработчиков, желающих создавать готовые к производству веб-приложения на Rust, этот проект служит отличным примером лучших практик и архитектурных шаблонов.
